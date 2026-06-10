@@ -92,3 +92,18 @@ Gemini LLM  ← data ko friendly Hinglish report mein convert karta hai
     ↓
 Console Output
 ```
+
+## Frontend (React)
+
+There is a simple React frontend scaffold in the `Frontend` folder. It is a small Vite app that helps compose queries and copy them to the clipboard so you can paste them into the backend terminal.
+
+To run the frontend:
+
+```bash
+cd Frontend
+npm install
+npm run dev
+```
+
+Note: The backend currently runs as a CLI (no HTTP API). To integrate the frontend with the backend you can add a lightweight HTTP wrapper around the agents.
+

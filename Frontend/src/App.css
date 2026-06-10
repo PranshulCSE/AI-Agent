@@ -1,0 +1,89 @@
+:root {
+    --max: 780px;
+    --accent: #2563eb
+}
+
+body {
+    font-family: Inter, Segoe UI, system-ui, Arial;
+    margin: 0;
+    background: #f7f8fb;
+    color: #0f172a
+}
+
+.container {
+    max-width: var(--max);
+    margin: 36px auto;
+    padding: 18px
+}
+
+h1 {
+    margin: 0 0 6px;
+    font-size: 20px
+}
+
+.muted {
+    color: #475569;
+    margin: 0 0 18px
+}
+
+.card {
+    background: white;
+    padding: 16px;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(2, 6, 23, 0.06)
+}
+
+.card label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 6px
+}
+
+textarea {
+    width: 100%;
+    min-height: 96px;
+    padding: 8px;
+    border: 1px solid #e6eef8;
+    border-radius: 6px;
+    font-size: 14px
+}
+
+.suggestions {
+    margin-top: 10px
+}
+
+.chip {
+    margin-right: 8px;
+    margin-top: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    cursor: pointer
+}
+
+.primary {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-top: 12px
+}
+
+.actions {
+    display: flex;
+    gap: 8px
+}
+
+.msg {
+    margin-top: 12px;
+    color: #065f46
+}
+
+footer {
+    margin-top: 12px;
+    color: #94a3b8;
+    font-size: 13px
+}
