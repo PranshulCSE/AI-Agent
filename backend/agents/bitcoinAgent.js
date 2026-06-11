@@ -1,7 +1,8 @@
 const { callGemini, parseJsonResponse } = require('../utils/geminiClient');
 const { getCryptoPrice, getTopCoins, COIN_ALIASES } = require('../tools/bitcoinTool');
 
-async function runBitcoinAgent(userQuestion) {
+async function runBitcoinAgent(userQuestion, options = {}) {
+  const { verbose = true } = options;
   const validCoins = Object.keys(COIN_ALIASES).join(', ');
   const prompt = `
 You are a cryptocurrency price assistant. Respond ONLY in JSON format — no extra text, no markdown.
@@ -42,9 +43,11 @@ Respond ONLY in JSON. No preamble.
     const data = parseJsonResponse(raw);
 
     if (!data.price_needed) {
-      console.log('₿  Crypto Report:');
-      console.log(data.report);
-      break;
+      if (verbose) {
+        console.log('₿  Crypto Report:');
+        console.log(data.report);
+      }
+      return data.report;
     }
 
     let priceData;

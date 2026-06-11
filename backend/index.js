@@ -1,3 +1,4 @@
+const http = require('http');
 const readlineSync = require('readline-sync');
 const { detectIntent } = require('./utils/intentDetector');
 const { runWeatherAgent } = require('./agents/weatherAgent');
@@ -34,25 +35,10 @@ async function chatting() {
 
     if (!question.trim()) continue;
 
-    const intent = detectIntent(question);
-    console.log(`\n🔍 Detected intent: ${intent}\n`);
-
     try {
-      switch (intent) {
-        case INTENTS.WEATHER:
-          await runWeatherAgent(question);
-          break;
-        case INTENTS.BITCOIN:
-          await runBitcoinAgent(question);
-          break;
-        case INTENTS.GITHUB:
-          await runGithubAgent(question);
-          break;
-        case INTENTS.NEWS:
-          await runNewsAgent(question);
-          break;
-        default:
-          console.log('❓ Bhai samajh nahi aaya. Weather, Bitcoin, GitHub, ya News ke baare mein poochho.\n');
+      const result = await routeQuery(question, { verbose: true });
+      if (result.intent === INTENTS.UNKNOWN) {
+        console.log('❓ Bhai samajh nahi aaya. Weather, Bitcoin, GitHub, ya News ke baare mein poochho.\n');
       }
     } catch (err) {
       console.error('❌ Kuch toh gadbad hai Daya, Kuch to gadbad hai:', err.message);
@@ -62,4 +48,122 @@ async function chatting() {
   }
 }
 
-chatting();
+async function routeQuery(question, options = {}) {
+  const { verbose = false } = options;
+  const intent = detectIntent(question);
+
+  if (verbose) {
+    console.log(`\n🔍 Detected intent: ${intent}\n`);
+  }
+
+  switch (intent) {
+    case INTENTS.WEATHER: {
+      const response = await runWeatherAgent(question, { verbose });
+      return { intent, response };
+    }
+    case INTENTS.BITCOIN: {
+      const response = await runBitcoinAgent(question, { verbose });
+      return { intent, response };
+    }
+    case INTENTS.GITHUB: {
+      const response = await runGithubAgent(question, { verbose });
+      return { intent, response };
+    }
+    case INTENTS.NEWS: {
+      const response = await runNewsAgent(question, { verbose });
+      return { intent, response };
+    }
+    default:
+      return {
+        intent: INTENTS.UNKNOWN,
+        response: 'Bhai samajh nahi aaya. Weather, Bitcoin, GitHub, ya News ke baare mein poochho.',
+      };
+  }
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+
+    req.on('data', (chunk) => {
+      body += chunk;
+      if (body.length > 1_000_000) {
+        reject(new Error('Request body too large'));
+        req.destroy();
+      }
+    });
+
+    req.on('end', () => {
+      if (!body) {
+        resolve({});
+        return;
+      }
+      try {
+        resolve(JSON.parse(body));
+      } catch (err) {
+        reject(new Error('Invalid JSON body'));
+      }
+    });
+
+    req.on('error', reject);
+  });
+}
+
+function sendJson(res, statusCode, payload) {
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+  });
+  res.end(JSON.stringify(payload));
+}
+
+function startServer() {
+  const port = Number(process.env.PORT || 3001);
+
+  const server = http.createServer(async (req, res) => {
+    if (req.method === 'OPTIONS') {
+      sendJson(res, 200, { ok: true });
+      return;
+    }
+
+    if (req.method === 'GET' && req.url === '/api/health') {
+      sendJson(res, 200, { ok: true, service: 'multi-agent-ai-assistant' });
+      return;
+    }
+
+    if (req.method === 'POST' && req.url === '/api/chat') {
+      try {
+        const body = await readJsonBody(req);
+        const query = (body.query || '').toString().trim();
+
+        if (!query) {
+          sendJson(res, 400, { ok: false, error: 'Query is required' });
+          return;
+        }
+
+        const result = await routeQuery(query, { verbose: false });
+        sendJson(res, 200, { ok: true, ...result });
+      } catch (err) {
+        sendJson(res, 500, { ok: false, error: err.message });
+      }
+      return;
+    }
+
+    sendJson(res, 404, { ok: false, error: 'Route not found' });
+  });
+
+  server.listen(port, () => {
+    console.log(`🚀 API server running at http://localhost:${port}`);
+  });
+}
+
+const args = process.argv.slice(2);
+if (args.includes('--server')) {
+  startServer();
+} else {
+  chatting();
+}
+
+module.exports = { routeQuery };

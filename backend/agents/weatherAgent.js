@@ -3,7 +3,8 @@ const { getWeather } = require('../tools/weatherTool');
 
 const TODAY = new Date().toISOString().split('T')[0];
 
-async function runWeatherAgent(userQuestion) {
+async function runWeatherAgent(userQuestion, options = {}) {
+  const { verbose = true } = options;
   const prompt = `
 You are a weather assistant AI. Respond ONLY in JSON format — no extra text, no markdown.
 
@@ -40,9 +41,11 @@ Respond ONLY in JSON. No preamble.
     const data = parseJsonResponse(raw);
 
     if (!data.weather_details_needed) {
-      console.log('🌤  Weather Report:');
-      console.log(data.weather_report);
-      break;
+      if (verbose) {
+        console.log('🌤  Weather Report:');
+        console.log(data.weather_report);
+      }
+      return data.weather_report;
     }
 
     const weatherInfo = await getWeather(data.location);

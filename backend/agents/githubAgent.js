@@ -1,7 +1,8 @@
 const { callGemini, parseJsonResponse } = require('../utils/geminiClient');
 const { getGithubProfile } = require('../tools/githubTool');
 
-async function runGithubAgent(userQuestion) {
+async function runGithubAgent(userQuestion, options = {}) {
+  const { verbose = true } = options;
   const prompt = `
 You are a GitHub profile assistant. Respond ONLY in JSON format — no extra text, no markdown.
 
@@ -39,9 +40,11 @@ Respond ONLY in JSON. No preamble.
     const data = parseJsonResponse(raw);
 
     if (!data.profile_needed) {
-      console.log('🐙  GitHub Report:');
-      console.log(data.report);
-      break;
+      if (verbose) {
+        console.log('🐙  GitHub Report:');
+        console.log(data.report);
+      }
+      return data.report;
     }
 
     const profileData = await getGithubProfile(data.username);
